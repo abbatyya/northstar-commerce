@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/abbatyya/northstart-commerce/internal/platform/config"
+	"github.com/abbatyya/northstart-commerce/internal/platform/redis"
+	"github.com/abbatyya/northstart-commerce/internal/platform/database"
 	"github.com/abbatyya/northstart-commerce/internal/platform/httpserver"
 )
 
@@ -23,12 +25,15 @@ func main() {
 		os.Exit(1)
 	}
 
+	database.OpenPostgres(cfg.Database)
+	redis.OpenRedis(cfg.Redis)
+
 	handler := httpserver.NewHeader()
 	server := httpserver.New(httpserver.Config{
-		Address:      cfg.HTTPAddress,
-		ReadTimeout:  cfg.ReadTimeout,
-		WriteTimeout: cfg.WriteTimeout,
-		IdleTimeout:  cfg.IdleTimeout,
+		Address:      cfg.Http.Address,
+		ReadTimeout:  cfg.Http.ReadHeader,
+		WriteTimeout: cfg.Http.WriteTimeout,
+		IdleTimeout:  cfg.Http.IdleTimeout,
 	}, handler)
 
 	serverErr := make(chan error, 1)
@@ -37,7 +42,7 @@ func main() {
 		serverErr <- server.ListenAndServe()
 	}()
 
-	fmt.Printf("Server listening on %s", cfg.HTTPAddress)
+	fmt.Printf("Server listening on %s", cfg.Http.Address)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
