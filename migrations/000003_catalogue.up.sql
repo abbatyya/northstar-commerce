@@ -1,67 +1,71 @@
 CREATE TABLE categories (
-    id NOT NULL PRIMARY KEY DEFAULT gen_default_uuid(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     parent_id UUID REFERENCES categories(id) ON DELETE RESTRICT,
-    name VARCHAR(120) NOT NULL,
-    slug VARCHAR(140) NOT NULL UNIQUE,
-    status VARCHAR(20) NOT NULL DEFAULT 'active',
-    created_at TIMESTAMPZ NOT NULL DEFAULT now(),
-    updated_at TIMESTAMPZ NOT NULL DEFAULT now(),
-    CONSTRAINT categories_status_ch CHECK (status IN ('active', 'archieved'))
+    name TEXT NOT NULL,
+    slug TEXT NOT NULL UNIQUE,
+    description TEXT,
+    position INTEGER NOT NULL DEFAULT 0,
+    is_active BOOLEAN NOT NULL DEFAULT true,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 
 CREATE TABLE products (
-    id NOT NULL PRIMARY KEY DEFAULT gen_default_uuid(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     category_id UUID REFERENCES categories(id) ON DELETE SET NULL,
-    name VARCHAR(240) NOT NULL,
-    slug VARCHAR(260) NOT NULL,
-    description TEXT NOT NULL DEFAULT '',
-    brand VARCHAR(120),
-    status VARCHAR(20) NOT NULL DEFAULT 'draft',
-    created_at TIMESTAMPZ NOT NULL DEFAULT now(),
-    updated_at TIMESTAMPZ NOT NULL DEFAULT now(),
-    CONSTRAINT products_status_ch CHECK(status IN ('draft', 'active', 'archieved'))
+    title TEXT NOT NULL,
+    slug TEXT NOT NULL UNIQUE,
+    description TEXT,
+    brand TEXT,
+    attributes JSONB NOT NULL DEFAULT '{}'::jsonb,
+    status VARCHAR(20) NOT NULL DEFAULT 'draft' CHECK(status IN ('draft', 'published', 'archived')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    deleted_at TIMESTAMPTZ
 );
 
 CREATE TABLE product_media (
-    id NOT NULL PRIMARY KEY DEFAULT gen_default_uuid(),
-    product_id UUID NOT NULL REFERENCE products(id) ON DELETE CASCADE,
-    object_key TEXT NOT NULL UNIQUE,
-    media_type VARCHAR(80) NOT NULL,
-    alt_text VARCHAR(240) NOT NULL DEFAULT '',
-    position INT NOT NULL DEFAULT 0,
-    created_at TIMESTAMPZ NOT NULL DEFAULT now(),
-    CONSTRAINT product_media_position_ck CHECK (position >= 0)
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    product_id UUID NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+    object_key TEXT NOT NULL,
+    media_type TEXT NOT NULL,
+    alt_text TEXT,
+    position INTEGER NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE(product_id, object_key)
 );
 
 CREATE TABLE offers (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     merchant_id UUID NOT NULL REFERENCES merchants(id) ON DELETE RESTRICT,
     product_id UUID NOT NULL REFERENCES products(id) ON DELETE RESTRICT,
-    status VARCHAR(24) NOT NULL DEFAULT 'draft',
+    title TEXT NOT NULL,
+    description TEXT,
+    status VARCHAR(24) NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','active','paused','archived')),
+    start_at TIMESTAMPTZ,
+    end_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    CONSTRAINT offers_status_ck CHECK (status IN ('draft','active','paused','archived')),
-    CONSTRAINT offers_merchant_product_uq UNIQUE (merchant_id,product_id),
-    CONSTRAINT offers_id_merchant_uq UNIQUE (id,merchant_id)
+    deleted_at TIMESTAMPTZ,
+    UNIQUE (id, merchant_id),
+    CHECK (end_at IS NULL OR start_at IS NULL OR end_at > start_at)
 );
 
 
 CREATE TABLE skus (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    offer_id UUID NOT NULL REFERENCES offers(id) ON DELETE RESTRICT,
-    sku_code VARCHAR(100) NOT NULL,
-    variant_label VARCHAR(180) NOT NULL DEFAULT '',
+    merchant_id UUID NOT NULL,
+    offer_id UUID NOT NULL,
+    sku_code TEXT NOT NULL,
+    title TEXT NOT NULL,
+    price_minor BIGINT NOT NULL CHECK (price_minor >= 0),
     currency CHAR(3) NOT NULL,
-    unit_amount BIGINT NOT NULL,
-    status VARCHAR(24) NOT NULL DEFAULT 'active',
     attributes JSONB NOT NULL DEFAULT '{}'::jsonb,
+    status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','inactive','discontinued')),
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    CONSTRAINT skus_unit_amount_ck CHECK (unit_amount >= 0),
-    CONSTRAINT skus_status_ck CHECK (status IN ('active','inactive','archived')),
-    CONSTRAINT skus_currency_ck CHECK (currency ~ '^[A-Z]{3}$'),
-    CONSTRAINT skus_offer_code_uq UNIQUE (offer_id, sku_code),
-    CONSTRAINT skus_id_offer_uq UNIQUE (id,offer_id)
+    UNIQUE (merchant_id, sku_code),
+    UNIQUE (id,merchant_id),
+    FOREIGN KEY (offer_id, merchant_id) REFERENCES offers(id, merchant_id) ON DELETE RESTRICT
 );
-

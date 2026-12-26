@@ -1,0 +1,5 @@
+DROP TABLE IF EXISTS shipment_items;
+DROP TABLE IF EXISTS shipments;
+DROP TABLE IF EXISTS refunds;
+DROP TABLE IF EXISTS payment_attempts;
+DROP TABLE IF EXISTS payments;

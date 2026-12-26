@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/abbatyya/northstart-commerce/internal/platform/config"
+	"github.com/abbatyya/northstar-commerce/internal/platform/config"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 )

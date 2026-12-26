@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/abbatyya/northstart-commerce/internal/platform/http/health"
+	"github.com/abbatyya/northstar-commerce/internal/platform/http/health"
 )
 
 type Config struct {

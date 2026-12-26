@@ -1,57 +1,57 @@
 CREATE TABLE idempotency_keys (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    scope_key VARCHAR(180) NOT NULL,
-    idempotency_key VARCHAR(200) NOT NULL,
+    scope TEXT NOT NULL,
+    idempotency_key TEXT NOT NULL,
     request_hash BYTEA NOT NULL,
-    status VARCHAR(24) NOT NULL DEFAULT 'processing',
+    state VARCHAR(24) NOT NULL DEFAULT 'in_progress' CHECK (state IN ('in_progress','completed','failed')),
     response_status INTEGER,
     response_body JSONB,
+    resource_type TEXT,
     resource_id UUID,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     expires_at TIMESTAMPTZ NOT NULL,
-    completed_at TIMESTAMPTZ,
-    CONSTRAINT idempotency_keys_status_ck CHECK (status IN ('processing','completed','failed')),
-    CONSTRAINT idempotency_keys_scope_key_uq UNIQUE (scope_key,idempotency_key)
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (scope,idempotency_key)
 );
 
 CREATE TABLE outbox_events (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    aggregate_type VARCHAR(100) NOT NULL,
+    aggregate_type TEXT NOT NULL,
     aggregate_id UUID NOT NULL,
-    event_type VARCHAR(160) NOT NULL,
+    event_type TEXT NOT NULL,
     payload JSONB NOT NULL,
     occurred_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     available_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     published_at TIMESTAMPTZ,
-    attempts INTEGER NOT NULL DEFAULT 0,
-    last_error TEXT,
-    CONSTRAINT outbox_events_attempts_ck CHECK (attempts >= 0)
+    attempts INTEGER NOT NULL DEFAULT 0 CHECK(attempts >= 0),
+    last_error TEXT
 );
 
 CREATE TABLE webhook_inbox (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    provider VARCHAR(60) NOT NULL,
-    provider_event_id VARCHAR(200) NOT NULL,
-    event_type VARCHAR(160) NOT NULL,
+    provider TEXT NOT NULL,
+    provider_event_id TEXT NOT NULL,
+    event_type TEXT NOT NULL,
     payload JSONB NOT NULL,
     signature_verified BOOLEAN NOT NULL DEFAULT FALSE,
+    status TEXT NOT NULL DEFAULT 'received' CHECK(status IN ('received','processing','processed','failed','ignored')),
     received_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     processed_at TIMESTAMPTZ,
-    processing_error TEXT,
-    CONSTRAINT webhook_inbox_provider_event_uq UNIQUE (provider,provider_event_id)
+    last_error TEXT,
+    UNIQUE (provider,provider_event_id)
 );
 
 CREATE TABLE audit_events (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     actor_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
-    actor_type VARCHAR(32) NOT NULL,
-    action VARCHAR(160) NOT NULL,
-    resource_type VARCHAR(100) NOT NULL,
-    resource_id UUID,
     merchant_id UUID REFERENCES merchants(id) ON DELETE SET NULL,
-    request_id VARCHAR(120),
+    action TEXT NOT NULL,
+    resource_type TEXT NOT NULL,
+    resource_id UUID,
     ip_address INET,
+    user_agent TEXT,
     metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
-    occurred_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    CONSTRAINT audit_events_actor_type_ck CHECK (actor_type IN ('user','system','service','administrator'))
+    occurred_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+CREATE INDEX idx_audit_merchant_time ON audit_events(merchant_id, occurred_at DESC);

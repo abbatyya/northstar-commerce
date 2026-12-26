@@ -9,10 +9,10 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/abbatyya/northstart-commerce/internal/platform/config"
-	"github.com/abbatyya/northstart-commerce/internal/platform/redis"
-	"github.com/abbatyya/northstart-commerce/internal/platform/database"
-	"github.com/abbatyya/northstart-commerce/internal/platform/httpserver"
+	"github.com/abbatyya/northstar-commerce/internal/platform/config"
+	"github.com/abbatyya/northstar-commerce/internal/platform/database"
+	"github.com/abbatyya/northstar-commerce/internal/platform/httpserver"
+	"github.com/abbatyya/northstar-commerce/internal/platform/redis"
 )
 
 func main() {
@@ -25,8 +25,14 @@ func main() {
 		os.Exit(1)
 	}
 
-	database.OpenPostgres(cfg.Database)
-	redis.OpenRedis(cfg.Redis)
+	if _, err := database.OpenPostgres(cfg.Database); err != nil {
+		logger.Error(err.Error())
+		os.Exit(1)
+	}
+
+	if _, err := redis.OpenRedis(cfg.Redis); err != nil {
+		logger.Error(err.Error())
+	}
 
 	handler := httpserver.NewHeader()
 	server := httpserver.New(httpserver.Config{

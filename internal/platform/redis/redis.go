@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/abbatyya/northstart-commerce/internal/platform/config"
+	"github.com/abbatyya/northstar-commerce/internal/platform/config"
 	redis "github.com/redis/go-redis/v9"
 )
 

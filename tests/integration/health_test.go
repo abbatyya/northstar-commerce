@@ -5,19 +5,18 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/abbatyya/northstart-commerce/internal/platform/http/health"
+	"github.com/abbatyya/northstar-commerce/internal/platform/http/health"
 )
 
-
 func TestLiveness(t *testing.T) {
-	handler := health.NewHandler();
+	handler := health.NewHandler()
 	req := httptest.NewRequest(http.MethodGet, "/health/live", nil)
 	rec := httptest.NewRecorder()
 
 	handler.Liveness(rec, req)
 
 	if rec.Code != http.StatusOK {
-		t.Fatalf("status = %d, want %d",  rec.Code, http.StatusOK)
+		t.Fatalf("status = %d, want %d", rec.Code, http.StatusOK)
 	}
 
 	if got := rec.Header().Get("Content-Type"); got != "application/json" {

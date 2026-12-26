@@ -1,4 +1,4 @@
-.PHONY: fmt vet test test-race build run
+.PHONY: fmt vet test test-race build run migrate
 fmt:
 	gofmt -w ./cmd ./internal
 vet:
@@ -11,3 +11,5 @@ build:
 	go build -o bin/northstar-api ./cmd/api
 run:
 	go run ./cmd/api
+migrate:
+	migrate -database "$DATABASE_URL" -path migrations up
